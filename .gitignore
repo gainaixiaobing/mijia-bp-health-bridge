@@ -22,3 +22,5 @@ xcuserdata/
 
 # 系统
 .DS_Store
+ios/.local-team.txt
+ios/BPBridgeCore/.build/
