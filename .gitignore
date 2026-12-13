@@ -9,6 +9,14 @@ out/
 bp_bindkey.hex
 auth.json
 *.log
+pairing*.png
+*.qr.png
+
+# iOS 本地产物
+ios/DerivedData/
+ios/build/
+ios/*.xcuserstate
+xcuserdata/
 
 # 系统
 .DS_Store
