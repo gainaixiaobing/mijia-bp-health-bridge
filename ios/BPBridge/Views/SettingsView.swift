@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var confirmingUnpair = false
     @State private var confirmingClear = false
     @State private var shareURL: URL?
+    @State private var sampleMessage: String?
 
     var body: some View {
         Form {
@@ -37,6 +38,21 @@ struct SettingsView: View {
                 }
                 Button("清除全部记录", role: .destructive) { confirmingClear = true }
             }
+
+            #if DEBUG
+            Section {
+                Button("写入一条测试读数（122/78/70）") {
+                    Task { sampleMessage = await app.injectSample() }
+                }
+                if let sampleMessage {
+                    Text(sampleMessage).font(.footnote).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("开发自测")
+            } footer: {
+                Text("仅 Debug 版可见：用来验证结果页与 Apple 健康写入，不依赖血压计。")
+            }
+            #endif
 
             Section("关于") {
                 LabeledContent("版本", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1")

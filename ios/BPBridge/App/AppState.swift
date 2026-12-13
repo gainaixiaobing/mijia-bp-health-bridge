@@ -253,8 +253,40 @@ final class AppState: ObservableObject {
         persistReadings()
     }
 
-    // MARK: - 导出
+    // MARK: - 开发自测
 
+    #if DEBUG
+    /// M0 验证用：不接血压计也能验证「结果 → Apple 健康」这条链路。
+    func injectSample() async -> String {
+        guard let person = currentPerson else { return "先选一个人" }
+        var reading = Reading(
+            personID: person.id,
+            measuredAt: Date(),
+            systolic: 122,
+            diastolic: 78,
+            pulse: 70,
+            flags: 0,
+            externalID: "sample-\(Int(Date().timeIntervalSince1970))"
+        )
+        var outcome = "仅存本机（非机主）"
+        if person.isOwner, HealthKitWriter.isAvailable {
+            do {
+                try await HealthKitWriter.save(reading)
+                reading.healthSaved = true
+                let count = (try? await HealthKitWriter.countSamples(externalID: reading.externalID)) ?? -1
+                outcome = count >= 0 ? "已写入 Apple 健康，回读 \(count) 条" : "已写入 Apple 健康"
+            } catch {
+                outcome = "写入失败：\(error.localizedDescription)"
+            }
+        }
+        readings.append(reading)
+        persistReadings()
+        Self.trace("sample.\(outcome)")
+        return outcome
+    }
+    #endif
+
+    // MARK: - 导出
     func exportCSV() -> URL? {
         let formatter = ISO8601DateFormatter()
         var rows = ["person,measured_at,systolic,diastolic,pulse,flags,health_saved"]

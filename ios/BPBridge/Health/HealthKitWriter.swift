@@ -86,6 +86,36 @@ enum HealthKitWriter {
         try await store.save(pulseSample)
     }
 
+    /// 回读：确认某条记录真的落进了健康库（Debug 自测用）。
+    static func countSamples(externalID: String) async throws -> Int {
+        guard isAvailable else { return 0 }
+        let predicate = HKQuery.predicateForObjects(
+            withMetadataKey: HKMetadataKeyExternalUUID,
+            operatorType: .equalTo,
+            value: externalID
+        )
+        var total = 0
+        for type in [systolic, diastolic, heartRate] as [HKSampleType] {
+            let count: Int = try await withCheckedThrowingContinuation { continuation in
+                let query = HKSampleQuery(
+                    sampleType: type,
+                    predicate: predicate,
+                    limit: HKObjectQueryNoLimit,
+                    sortDescriptors: nil
+                ) { _, samples, error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume(returning: samples?.count ?? 0)
+                    }
+                }
+                store.execute(query)
+            }
+            total += count
+        }
+        return total
+    }
+
     /// 结果页改归属时，把刚写进去的那条撤掉。
     static func delete(reading: Reading) async throws {
         guard isAvailable else { return }
