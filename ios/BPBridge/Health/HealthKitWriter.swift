@@ -4,6 +4,8 @@ import HealthKit
 /// 只写「血压 correlation + 心率」，不读用户的其他健康数据。
 enum HealthKitWriter {
     static let store = HKHealthStore()
+    /// 血压用 correlation 存；但 HealthKit 不允许为 correlation 类型申请写入权限，
+    /// 只能申请它的两个成员类型（收缩压 / 舒张压）。
     static let bloodPressure = HKCorrelationType(.bloodPressure)
     static let systolic = HKQuantityType(.bloodPressureSystolic)
     static let diastolic = HKQuantityType(.bloodPressureDiastolic)
@@ -11,8 +13,9 @@ enum HealthKitWriter {
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    static var writeTypes: Set<HKSampleType> { [bloodPressure, heartRate, systolic, diastolic] }
-    static var readTypes: Set<HKObjectType> { [heartRate] }
+    static var writeTypes: Set<HKSampleType> { [systolic, diastolic, heartRate] }
+    /// 删除历史样本时需要能查到它们，因此读权限也只申请这三个量类型。
+    static var readTypes: Set<HKObjectType> { [systolic, diastolic, heartRate] }
 
     enum Failure: LocalizedError {
         case unavailable
@@ -34,6 +37,15 @@ enum HealthKitWriter {
     /// 用户是否拒绝过写入（拒绝后不要反复弹窗）。
     static func writeDenied() -> Bool {
         store.authorizationStatus(for: systolic) == .sharingDenied
+    }
+
+    /// 首页展示用：已授权 / 待授权 / 未授权。
+    static func writeStateText() -> String {
+        switch store.authorizationStatus(for: systolic) {
+        case .sharingAuthorized: return "已授权"
+        case .sharingDenied: return "未授权"
+        default: return "待授权"
+        }
     }
 
     static func save(_ reading: Reading) async throws {
@@ -77,8 +89,12 @@ enum HealthKitWriter {
     /// 结果页改归属时，把刚写进去的那条撤掉。
     static func delete(reading: Reading) async throws {
         guard isAvailable else { return }
-        let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, operatorType: .equalTo, value: reading.externalID)
-        for type in [bloodPressure, heartRate] as [HKSampleType] {
+        let predicate = HKQuery.predicateForObjects(
+            withMetadataKey: HKMetadataKeyExternalUUID,
+            operatorType: .equalTo,
+            value: reading.externalID
+        )
+        for type in [systolic, diastolic, heartRate] as [HKSampleType] {
             let samples: [HKSample] = try await withCheckedThrowingContinuation { continuation in
                 let query = HKSampleQuery(
                     sampleType: type,

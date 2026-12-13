@@ -37,7 +37,26 @@ final class AppState: ObservableObject {
 
     // MARK: - 启动
 
+    /// 只在 Debug 下用的启动痕迹，真机排查“黑屏/闪退”时不必连 Mac 看日志。
+    private static func trace(_ step: String) {
+        #if DEBUG
+        let dir = JSONFileStore.directory
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("launch.log")
+        let line = Data("\(Date().ISO8601Format()) \(step)\n".utf8)
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(line)
+            try? handle.close()
+        } else {
+            try? line.write(to: url)
+        }
+        #endif
+    }
+
     func bootstrap() async {
+        Self.trace("bootstrap.start")
+
         if let stored = JSONFileStore.load([Person].self, from: "people.json"), !stored.isEmpty {
             people = stored
         } else {
@@ -60,19 +79,24 @@ final class AppState: ObservableObject {
             selectedPersonID = people.first(where: \.isOwner)?.id ?? people.first?.id
         }
 
+        Self.trace("state.ready people=\(people.count) paired=\(isPaired)")
+
         await requestHealth()
     }
 
     func requestHealth() async {
         guard HealthKitWriter.isAvailable else {
             healthStatus = "设备不支持"
+            Self.trace("health.unavailable")
             return
         }
         do {
             try await HealthKitWriter.requestAuthorization()
-            healthStatus = HealthKitWriter.writeDenied() ? "未授权" : "已授权"
+            healthStatus = HealthKitWriter.writeStateText()
+            Self.trace("health.done \(healthStatus)")
         } catch {
             healthStatus = "未授权"
+            Self.trace("health.error \(error.localizedDescription)")
         }
     }
 
