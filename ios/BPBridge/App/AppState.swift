@@ -151,8 +151,15 @@ final class AppState: ObservableObject {
             return (existing, .duplicate)
         }
 
+        // 血压计没有时区概念，设备时间按本地钟点存成 UTC，会整体偏 8 小时。
+        // 偏差超过 1 小时就以“收到广播的时刻”为准，保证写进健康的时间是对的。
+        var measured = measurement.measuredAt
+        if abs(measured.timeIntervalSinceNow) > 3600 {
+            measured = Date()
+        }
+
         var reading = Reading(
-            measuredAt: measurement.measuredAt,
+            measuredAt: measured,
             systolic: measurement.systolic,
             diastolic: measurement.diastolic,
             pulse: measurement.pulse,
