@@ -89,6 +89,20 @@ struct ResultView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
 
+                if !healthSaved, person?.isOwner == false,
+                   let owner = app.people.first(where: \.isOwner) {
+                    Button {
+                        reassign(to: owner)
+                    } label: {
+                        Label("这是我在测 · 改到「\(owner.name)」并写入健康", systemImage: "heart.text.square")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.teal.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .foregroundStyle(.teal)
+                }
+
                 Spacer()
 
                 Button {

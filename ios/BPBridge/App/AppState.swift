@@ -77,13 +77,9 @@ final class AppState: ObservableObject {
         pairing = PairingStore.load()
         rebuildDecoder()
 
-        if let saved = UserDefaults.standard.string(forKey: "selectedPersonID"),
-           let id = UUID(uuidString: saved),
-           people.contains(where: { $0.id == id }) {
-            selectedPersonID = id
-        } else {
-            selectedPersonID = people.first(where: \.isOwner)?.id ?? people.first?.id
-        }
+        // 打开 App 默认就是「机主」：这样「打开 → 按血压计」一定写进健康。
+        // 要给家人测，先在首页手动切人；家人记录只存本机。
+        selectedPersonID = people.first(where: \.isOwner)?.id ?? people.first?.id
 
         Self.trace("state.ready people=\(people.count) paired=\(isPaired)")
 

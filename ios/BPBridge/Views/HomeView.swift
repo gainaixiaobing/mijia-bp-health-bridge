@@ -109,7 +109,11 @@ struct HomeView: View {
         guard app.isPaired else { return "尚未绑定血压计" }
         guard let end = app.standbyEndsAt else { return "血压计已就绪" }
         let remaining = max(0, Int(end.timeIntervalSince(date).rounded(.up)))
-        return "正在等血压计… 剩 \(remaining) 秒（直接按血压计）"
+        let name = app.currentPerson?.name ?? "?"
+        if app.currentPerson?.isOwner == true {
+            return "正在等血压计… 剩 \(remaining) 秒，直接按血压计"
+        }
+        return "正在为「\(name)」记录 · 不写入健康（剩 \(remaining) 秒）"
     }
 
     private var personBar: some View {
