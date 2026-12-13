@@ -1,0 +1,197 @@
+{
+  "_comment": "由 scripts/mibeacon_fixture.py 生成，请勿手改。Swift 与 Python 两套实现互为裁判。",
+  "deviceEpoch": 946684800,
+  "cases": [
+    {
+      "name": "valid-basic",
+      "note": "最典型的一帧：v5、加密、不含 MAC、含测量对象",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4850b81f07d9937222f85a1b7d6b5fd482a1b2c3124ab447",
+      "expect": {
+        "kind": "measurement",
+        "unix": 1791621268,
+        "systolic": 118,
+        "diastolic": 80,
+        "pulse": 56,
+        "flags": 0,
+        "objectID": 22043,
+        "irregular": false
+      }
+    },
+    {
+      "name": "valid-mac-in-frame",
+      "note": "帧内带 MAC（反序存储），解码器要能跳过这 6 字节",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "5850b81f07332211b2d08cd9937222f85a1b7d6b5fd482a1b2c3124ab447",
+      "expect": {
+        "kind": "measurement",
+        "unix": 1791621268,
+        "systolic": 118,
+        "diastolic": 80,
+        "pulse": 56,
+        "flags": 0,
+        "objectID": 22043,
+        "irregular": false
+      }
+    },
+    {
+      "name": "valid-capability",
+      "note": "带 capability 字段，且置了 0x20（后面还有 1 字节 IO 能力）",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "6850b81f072000d9937222f85a1b7d6b5fd482a1b2c3124ab447",
+      "expect": {
+        "kind": "measurement",
+        "unix": 1791621268,
+        "systolic": 118,
+        "diastolic": 80,
+        "pulse": 56,
+        "flags": 0,
+        "objectID": 22043,
+        "irregular": false
+      }
+    },
+    {
+      "name": "valid-irregular-flag",
+      "note": "flags bit0 置位：结果页要提示心律不齐",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4850b81f07d9937222f85a1b8f6b57ab83a1b2c3fc9a5164",
+      "expect": {
+        "kind": "measurement",
+        "unix": 1791621268,
+        "systolic": 132,
+        "diastolic": 88,
+        "pulse": 71,
+        "flags": 1,
+        "objectID": 22043,
+        "irregular": true
+      }
+    },
+    {
+      "name": "valid-unknown-object-first",
+      "note": "测量对象前面还有一个不认识的对象，TLV 循环要能跳过",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4850b81f07f6d779374f1d7f027fbab0b0944b60b6d6a1b2c3e9b1a538",
+      "expect": {
+        "kind": "measurement",
+        "unix": 1791621268,
+        "systolic": 118,
+        "diastolic": 80,
+        "pulse": 56,
+        "flags": 0,
+        "objectID": 22043,
+        "irregular": false
+      }
+    },
+    {
+      "name": "timestamp-epoch-zero",
+      "note": "时间字段为 0：应换算成 2000-01-01T00:00:00Z，而不是 1970",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4850b81f07d99372364d0629736b40d082a1b2c348a6ace8",
+      "expect": {
+        "kind": "measurement",
+        "unix": 946684800,
+        "systolic": 120,
+        "diastolic": 79,
+        "pulse": 60,
+        "flags": 0,
+        "objectID": 22043,
+        "irregular": false
+      }
+    },
+    {
+      "name": "heartbeat",
+      "note": "心跳帧：没有对象载荷，应当安静地忽略",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "0850b81f07",
+      "expect": {
+        "kind": "error",
+        "error": "noMeasurementObject"
+      }
+    },
+    {
+      "name": "wrong-product-id",
+      "note": "别的米家设备（pid=9999）混进来，必须直接拒掉",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "48500f270767360ab188e879be741dec77a1b2c39476119a",
+      "expect": {
+        "kind": "error",
+        "error": "wrongProductID",
+        "pid": 9999
+      }
+    },
+    {
+      "name": "plaintext-payload",
+      "note": "未加密却有载荷：本设备不会这样发，按协议异常处理",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4050b81f071b560914b55c327600503800",
+      "expect": {
+        "kind": "error",
+        "error": "unexpectedPlaintext"
+      }
+    },
+    {
+      "name": "tampered-tag",
+      "note": "tag 被改了一个字节，AES-CCM 校验必须失败（不能猜值）",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4850b81f07d9937222f85a1b7d6b5fd482a1b2c3124ab4b8",
+      "expect": {
+        "kind": "error",
+        "error": "decryptionFailed"
+      }
+    },
+    {
+      "name": "wrong-bindkey",
+      "note": "用别人的 bindkey 解，必须失败",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "ffeeddccbbaa99887766554433221100",
+      "serviceData": "4850b81f07d9937222f85a1b7d6b5fd482a1b2c3124ab447",
+      "expect": {
+        "kind": "error",
+        "error": "decryptionFailed"
+      }
+    },
+    {
+      "name": "truncated",
+      "note": "只收到半截帧（密文还没传完），不能崩、要报 truncated",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4850b81f07d9937222f8",
+      "expect": {
+        "kind": "error",
+        "error": "truncated"
+      }
+    },
+    {
+      "name": "too-short",
+      "note": "只有 4 个字节的碎片，连 productId 都读不全",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4858b81f",
+      "expect": {
+        "kind": "error",
+        "error": "truncated"
+      }
+    },
+    {
+      "name": "systolic-out-of-range",
+      "note": "收缩压 300，超出 70–260，结果页应提示重测而不是入账",
+      "mac": "8C:D0:B2:11:22:33",
+      "bindkey": "00112233445566778899aabbccddeeff",
+      "serviceData": "4850b81f07d9937222f85a1b276a5fd482a1b2c34c6a927b",
+      "expect": {
+        "kind": "error",
+        "error": "outOfRange"
+      }
+    }
+  ]
+}

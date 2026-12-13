@@ -13,6 +13,8 @@ pairing*.png
 *.qr.png
 
 # iOS 本地产物
+.build/
+.swiftpm/
 ios/DerivedData/
 ios/build/
 ios/*.xcuserstate

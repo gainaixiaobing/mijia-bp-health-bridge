@@ -11,7 +11,7 @@
 ## 两条路线
 
 - **路线 A（当前可用）**：Mac 常驻监听广播 → iCloud Drive → iPhone 快捷指令 → 健康。适合家里有 Mac 常开的场景，本文档下面的「快速开始」就是这条路线。
-- **路线 B（开发中，个人自用）**：原生 iPhone App，手机直接监听广播、解密并写入健康，不依赖 Mac。暂不上架 App Store；产品与技术方案见 **[docs/ios-app-plan.md](docs/ios-app-plan.md)**，Mac 开发交接见 **[AGENTS.md](AGENTS.md)**。当前仓库还没有 iOS 代码。
+- **路线 B（开发中，个人自用）**：原生 iPhone App，手机直接监听广播、解密并写入健康，不依赖 Mac。暂不上架 App Store；产品与技术方案见 **[docs/ios-app-plan.md](docs/ios-app-plan.md)**，Mac 开发交接见 **[AGENTS.md](AGENTS.md)**。M0 的解码核心 `ios/BPBridgeCore` 已经落地（协议解析 + AES-CCM + 单元测试），见 **[ios/README.md](ios/README.md)**。
 
 ## 工作原理
 
@@ -94,6 +94,11 @@ scripts/
   bpx1_daemon.py      # 常驻守护（正式用）
   get_beaconkey.py    # 从小米云获取 bindkey
   refill_inbox.py     # 把历史记录补写回 inbox（调试用）
+  make_pairing_qr.py  # 生成绑定二维码（MAC + bindkey → PNG）
+  mibeacon_fixture.py # 生成 iOS 单测用的协议向量（与 Swift 实现互为裁判）
+ios/
+  BPBridgeCore/       # Swift Package：协议解析 + AES-CCM + 配对校验 + 单元测试
+  README.md           # iOS 侧怎么跑、M0 现状
 launchd/
   com.mijia.bpx1scan.plist.template
 docs/
