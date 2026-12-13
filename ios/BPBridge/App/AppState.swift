@@ -11,6 +11,12 @@ final class AppState: ObservableObject {
     @Published private(set) var healthStatus = "未授权"
     @Published var selectedPersonID: UUID?
 
+    /// 打开 App 后的「待命监听」：不点按钮也能接住测量广播。
+    @Published private(set) var standbyEndsAt: Date?
+    @Published private(set) var standbyFrames = 0
+    @Published var pendingMeasurement: BPX1Measurement?
+    private var standbyTimer: Task<Void, Never>?
+
     let scanner = BLEScanner()
     private var decoder: MiBeaconDecoder?
 
@@ -98,6 +104,38 @@ final class AppState: ObservableObject {
             healthStatus = "未授权"
             Self.trace("health.error \(error.localizedDescription)")
         }
+    }
+
+    // MARK: - 待命监听
+
+    var isStandby: Bool { standbyEndsAt != nil }
+
+    /// 打开 App 就自动扫一段时间：用户只要按一下血压计，不用先点按钮。
+    func startStandby(seconds: Int = 180) {
+        guard isPaired else { return }
+        stopStandby()
+        standbyFrames = scanner.framesSeen
+        standbyEndsAt = Date().addingTimeInterval(Double(seconds))
+        scanner.start { [weak self] measurement in
+            guard let self else { return }
+            self.pendingMeasurement = measurement
+            self.stopStandby()
+        }
+        standbyTimer = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, let end = self.standbyEndsAt else { return }
+                if Date() >= end { self.stopStandby(); return }
+            }
+        }
+        Self.trace("standby.start \(seconds)s")
+    }
+
+    func stopStandby() {
+        standbyTimer?.cancel()
+        standbyTimer = nil
+        standbyEndsAt = nil
+        scanner.stop()
     }
 
     // MARK: - 人员

@@ -1,8 +1,10 @@
 import SwiftUI
+import UIKit
 import BPBridgeCore
 
 struct HomeView: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showingPairing = false
     @State private var measuring = false
     @State private var result: ResultPayload?
@@ -64,6 +66,26 @@ struct HomeView: View {
         .sheet(item: $result) { payload in
             ResultView(payload: payload)
         }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            app.startStandby()
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            app.stopStandby()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                UIApplication.shared.isIdleTimerDisabled = true
+                app.startStandby()
+            } else {
+                app.stopStandby()
+            }
+        }
+        .onReceive(app.$pendingMeasurement.compactMap { $0 }) { measurement in
+            app.pendingMeasurement = nil
+            handle(measurement)
+        }
     }
 
     private var statusRow: some View {
@@ -71,14 +93,23 @@ struct HomeView: View {
             Circle()
                 .fill(app.isPaired ? Color.green : Color.orange)
                 .frame(width: 8, height: 8)
-            Text(app.isPaired ? "血压计已就绪" : "尚未绑定血压计")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                Text(statusText(at: context.date))
+                    .font(.footnote)
+                    .foregroundStyle(app.isStandby ? Color.teal : Color.secondary)
+            }
             Spacer()
             Text(app.healthStatus == "已授权" ? "健康已授权" : "健康未授权")
                 .font(.footnote)
                 .foregroundStyle(app.healthStatus == "已授权" ? Color.secondary : Color.orange)
         }
+    }
+
+    private func statusText(at date: Date) -> String {
+        guard app.isPaired else { return "尚未绑定血压计" }
+        guard let end = app.standbyEndsAt else { return "血压计已就绪" }
+        let remaining = max(0, Int(end.timeIntervalSince(date).rounded(.up)))
+        return "正在等血压计… 剩 \(remaining) 秒（直接按血压计）"
     }
 
     private var personBar: some View {

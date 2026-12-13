@@ -6,6 +6,7 @@ struct PairingView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var message: String?
+    @State private var showingManual = false
 
     var body: some View {
         NavigationStack {
@@ -43,6 +44,13 @@ struct PairingView: View {
                         .padding(.horizontal, 24)
                 }
 
+                Button {
+                    showingManual = true
+                } label: {
+                    Label("没摄像头？手动输入 MAC 和密钥", systemImage: "keyboard")
+                        .font(.footnote)
+                }
+
                 Spacer()
             }
             .padding(.top, 12)
@@ -52,6 +60,10 @@ struct PairingView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("关闭") { dismiss() }
                 }
+            }
+            .sheet(isPresented: $showingManual) {
+                ManualPairingView()
+                    .environmentObject(app)
             }
         }
     }
@@ -76,6 +88,71 @@ struct PairingView: View {
             message = "二维码里的密钥格式不对"
         } catch {
             message = "绑定失败：\(error.localizedDescription)"
+        }
+    }
+}
+
+struct ManualPairingView: View {
+    @EnvironmentObject private var app: AppState
+    @Environment(\.dismiss) private var dismiss
+    @State private var mac = ""
+    @State private var key = ""
+    @State private var message: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("8C:D0:B2:xx:xx:xx", text: $mac)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.characters)
+                        .font(.system(.body, design: .monospaced))
+                } header: {
+                    Text("设备 MAC")
+                } footer: {
+                    Text("米家 App → 设备 → 右上角「…」→ 设备信息 里可以看到。")
+                }
+
+                Section {
+                    TextField("32 位 hex", text: $key)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .font(.system(.body, design: .monospaced))
+                } header: {
+                    Text("bindkey")
+                } footer: {
+                    Text("16 字节密钥，32 个十六进制字符。等于设备钥匙，别发给别人。")
+                }
+
+                if let message {
+                    Section {
+                        Text(message).foregroundStyle(.red).font(.footnote)
+                    }
+                }
+
+                Section {
+                    Button("绑定") { bind() }
+                }
+            }
+            .navigationTitle("手动绑定")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("取消") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func bind() {
+        let cleanMAC = mac.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let cleanKey = key.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let payload = PairingPayload(v: 1, mac: cleanMAC, bindkey: cleanKey, pid: 8120)
+        do {
+            try app.applyPairing(payload)
+            dismiss()
+        } catch {
+            message = "MAC 或密钥格式不对，再核对一下"
         }
     }
 }

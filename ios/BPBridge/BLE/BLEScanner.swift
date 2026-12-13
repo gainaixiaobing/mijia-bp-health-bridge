@@ -38,10 +38,18 @@ final class BLEScanner: NSObject, ObservableObject {
         framesSeen = 0
         lastError = nil
         isScanning = true
+        #if DEBUG
+        // Debug 版扫全部广播，便于确认血压计到底有没有在发；Release 只扫 FE95 省电。
+        central.scanForPeripherals(
+            withServices: nil,
+            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
+        )
+        #else
         central.scanForPeripherals(
             withServices: [Self.serviceUUID],
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
         )
+        #endif
     }
 
     func stop() {
@@ -50,8 +58,39 @@ final class BLEScanner: NSObject, ObservableObject {
         onMeasurement = nil
     }
 
-    static func describe(_ state: CBManagerState) -> String {
-        switch state {
+    #if DEBUG
+    /// 把每一条广播原样写到 ble.log：用来判断「到底有没有收到帧」。
+    private static func logAdvertisement(peripheral: CBPeripheral, data: [String: Any], rssi: NSNumber) {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("BPBridge", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("ble.log")
+
+        var parts = ["\(Date().ISO8601Format())", peripheral.identifier.uuidString.prefix(8).description, "rssi=\(rssi)"]
+        if let name = data[CBAdvertisementDataLocalNameKey] as? String { parts.append("name=\(name)") }
+        if let services = data[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+            parts.append("services=" + services.map(\.uuidString).joined(separator: ","))
+        }
+        if let sd = data[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data] {
+            for (uuid, value) in sd {
+                parts.append("sd[\(uuid.uuidString)]=" + value.map { String(format: "%02x", $0) }.joined())
+            }
+        }
+        if let md = data[CBAdvertisementDataManufacturerDataKey] as? Data {
+            parts.append("md=" + md.map { String(format: "%02x", $0) }.joined())
+        }
+        let line = Data((parts.joined(separator: " ") + "\n").utf8)
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(line)
+            try? handle.close()
+        } else {
+            try? line.write(to: url)
+        }
+    }
+    #endif
+
+    static func describe(_ state: CBManagerState) -> String {        switch state {
         case .poweredOn: return "蓝牙已就绪"
         case .poweredOff: return "请先打开蓝牙"
         case .unauthorized: return "需要蓝牙权限才能接收血压计数据"
@@ -73,6 +112,10 @@ extension BLEScanner: CBCentralManagerDelegate {
         advertisementData: [String: Any],
         rssi RSSI: NSNumber
     ) {
+        #if DEBUG
+        Self.logAdvertisement(peripheral: peripheral, data: advertisementData, rssi: RSSI)
+        #endif
+
         guard let decoder,
               let serviceData = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data]
         else { return }
