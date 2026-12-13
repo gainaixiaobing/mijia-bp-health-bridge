@@ -1,0 +1,102 @@
+import Foundation
+import HealthKit
+
+/// 只写「血压 correlation + 心率」，不读用户的其他健康数据。
+enum HealthKitWriter {
+    static let store = HKHealthStore()
+    static let bloodPressure = HKCorrelationType(.bloodPressure)
+    static let systolic = HKQuantityType(.bloodPressureSystolic)
+    static let diastolic = HKQuantityType(.bloodPressureDiastolic)
+    static let heartRate = HKQuantityType(.heartRate)
+
+    static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    static var writeTypes: Set<HKSampleType> { [bloodPressure, heartRate, systolic, diastolic] }
+    static var readTypes: Set<HKObjectType> { [heartRate] }
+
+    enum Failure: LocalizedError {
+        case unavailable
+        case denied
+
+        var errorDescription: String? {
+            switch self {
+            case .unavailable: return "这台设备不支持 Apple 健康"
+            case .denied: return "未授权写入 Apple 健康"
+            }
+        }
+    }
+
+    static func requestAuthorization() async throws {
+        guard isAvailable else { throw Failure.unavailable }
+        try await store.requestAuthorization(toShare: writeTypes, read: readTypes)
+    }
+
+    /// 用户是否拒绝过写入（拒绝后不要反复弹窗）。
+    static func writeDenied() -> Bool {
+        store.authorizationStatus(for: systolic) == .sharingDenied
+    }
+
+    static func save(_ reading: Reading) async throws {
+        guard isAvailable else { throw Failure.unavailable }
+        guard !writeDenied() else { throw Failure.denied }
+
+        let date = reading.measuredAt
+        let metadata: [String: Any] = [HKMetadataKeyExternalUUID: reading.externalID]
+
+        let systolicSample = HKQuantitySample(
+            type: systolic,
+            quantity: HKQuantity(unit: .millimeterOfMercury(), doubleValue: Double(reading.systolic)),
+            start: date,
+            end: date
+        )
+        let diastolicSample = HKQuantitySample(
+            type: diastolic,
+            quantity: HKQuantity(unit: .millimeterOfMercury(), doubleValue: Double(reading.diastolic)),
+            start: date,
+            end: date
+        )
+        let correlation = HKCorrelation(
+            type: bloodPressure,
+            start: date,
+            end: date,
+            objects: [systolicSample, diastolicSample],
+            metadata: metadata
+        )
+        try await store.save(correlation)
+
+        let pulseSample = HKQuantitySample(
+            type: heartRate,
+            quantity: HKQuantity(unit: HKUnit.count().unitDivided(by: .minute()), doubleValue: Double(reading.pulse)),
+            start: date,
+            end: date,
+            metadata: metadata
+        )
+        try await store.save(pulseSample)
+    }
+
+    /// 结果页改归属时，把刚写进去的那条撤掉。
+    static func delete(reading: Reading) async throws {
+        guard isAvailable else { return }
+        let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, operatorType: .equalTo, value: reading.externalID)
+        for type in [bloodPressure, heartRate] as [HKSampleType] {
+            let samples: [HKSample] = try await withCheckedThrowingContinuation { continuation in
+                let query = HKSampleQuery(
+                    sampleType: type,
+                    predicate: predicate,
+                    limit: HKObjectQueryNoLimit,
+                    sortDescriptors: nil
+                ) { _, samples, error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume(returning: samples ?? [])
+                    }
+                }
+                store.execute(query)
+            }
+            if !samples.isEmpty {
+                try await store.delete(samples)
+            }
+        }
+    }
+}

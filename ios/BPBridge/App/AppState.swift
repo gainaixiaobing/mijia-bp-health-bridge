@@ -1,0 +1,268 @@
+import Combine
+import CryptoKit
+import Foundation
+import BPBridgeCore
+
+@MainActor
+final class AppState: ObservableObject {
+    @Published private(set) var people: [Person] = []
+    @Published private(set) var readings: [Reading] = []
+    @Published private(set) var pairing: PairingPayload?
+    @Published private(set) var healthStatus = "未授权"
+    @Published var selectedPersonID: UUID?
+
+    let scanner = BLEScanner()
+    private var decoder: MiBeaconDecoder?
+
+    var currentPerson: Person? {
+        people.first { $0.id == selectedPersonID }
+    }
+
+    var isPaired: Bool { pairing != nil }
+
+    var deviceLabel: String {
+        guard let pairing else { return "未绑定" }
+        return "已绑定 …" + pairing.mac.suffix(5)
+    }
+
+    func readings(for personID: UUID?) -> [Reading] {
+        let list = readings.sorted { $0.measuredAt > $1.measuredAt }
+        guard let personID else { return list }
+        return list.filter { $0.personID == personID }
+    }
+
+    func lastReading(for personID: UUID?) -> Reading? {
+        readings(for: personID).first
+    }
+
+    // MARK: - 启动
+
+    func bootstrap() async {
+        if let stored = JSONFileStore.load([Person].self, from: "people.json"), !stored.isEmpty {
+            people = stored
+        } else {
+            people = [Person(name: "我", isOwner: true)]
+            persistPeople()
+        }
+
+        if let stored = JSONFileStore.load([Reading].self, from: "readings.json") {
+            readings = stored
+        }
+
+        pairing = PairingStore.load()
+        rebuildDecoder()
+
+        if let saved = UserDefaults.standard.string(forKey: "selectedPersonID"),
+           let id = UUID(uuidString: saved),
+           people.contains(where: { $0.id == id }) {
+            selectedPersonID = id
+        } else {
+            selectedPersonID = people.first(where: \.isOwner)?.id ?? people.first?.id
+        }
+
+        await requestHealth()
+    }
+
+    func requestHealth() async {
+        guard HealthKitWriter.isAvailable else {
+            healthStatus = "设备不支持"
+            return
+        }
+        do {
+            try await HealthKitWriter.requestAuthorization()
+            healthStatus = HealthKitWriter.writeDenied() ? "未授权" : "已授权"
+        } catch {
+            healthStatus = "未授权"
+        }
+    }
+
+    // MARK: - 人员
+
+    func addPerson(name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let person = Person(name: String(trimmed.prefix(4)))
+        people.append(person)
+        persistPeople()
+        if selectedPersonID == nil { selectedPersonID = person.id }
+    }
+
+    func rename(_ person: Person, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = people.firstIndex(of: person) else { return }
+        people[index].name = String(trimmed.prefix(4))
+        persistPeople()
+    }
+
+    func delete(_ person: Person, removeReadings: Bool) {
+        people.removeAll { $0.id == person.id }
+        if people.isEmpty {
+            people = [Person(name: "我", isOwner: true)]
+        }
+        if removeReadings {
+            readings.removeAll { $0.personID == person.id }
+            persistReadings()
+        }
+        if person.isOwner, !people.contains(where: \.isOwner), !people.isEmpty {
+            people[0].isOwner = true
+        }
+        if selectedPersonID == person.id {
+            selectedPersonID = people.first?.id
+        }
+        persistPeople()
+    }
+
+    func makeOwner(_ person: Person) {
+        for index in people.indices {
+            people[index].isOwner = (people[index].id == person.id)
+        }
+        persistPeople()
+    }
+
+    func select(_ person: Person) {
+        selectedPersonID = person.id
+        UserDefaults.standard.set(person.id.uuidString, forKey: "selectedPersonID")
+    }
+
+    // MARK: - 绑定
+
+    func applyPairing(_ payload: PairingPayload) throws {
+        _ = try payload.validated()
+        try PairingStore.save(payload)
+        pairing = payload
+        rebuildDecoder()
+    }
+
+    func unpair() {
+        PairingStore.clear()
+        pairing = nil
+        decoder = nil
+        scanner.bind(decoder: nil)
+    }
+
+    private func rebuildDecoder() {
+        guard let pairing else { decoder = nil; scanner.bind(decoder: nil); return }
+        do {
+            let material = try pairing.validated()
+            decoder = try MiBeaconDecoder(bindkey: material.bindkey, deviceMAC: material.mac)
+        } catch {
+            decoder = nil
+        }
+        scanner.bind(decoder: decoder)
+    }
+
+    // MARK: - 记录
+
+    enum HealthOutcome {
+        case saved
+        case localOnly
+        case duplicate
+        case failed(String)
+    }
+
+    func record(_ measurement: BPX1Measurement, for person: Person) async -> (Reading, HealthOutcome) {
+        let externalID = Self.externalID(for: measurement, mac: pairing?.mac ?? "")
+        if let existing = readings.first(where: { $0.externalID == externalID }) {
+            return (existing, .duplicate)
+        }
+
+        var reading = Reading(
+            personID: person.id,
+            measuredAt: measurement.measuredAt,
+            systolic: measurement.systolic,
+            diastolic: measurement.diastolic,
+            pulse: measurement.pulse,
+            flags: measurement.flags,
+            externalID: externalID
+        )
+
+        var outcome: HealthOutcome = .localOnly
+        if person.isOwner, HealthKitWriter.isAvailable {
+            do {
+                try await HealthKitWriter.save(reading)
+                reading.healthSaved = true
+                outcome = .saved
+            } catch {
+                outcome = .failed(error.localizedDescription)
+            }
+        }
+
+        readings.append(reading)
+        persistReadings()
+        return (reading, outcome)
+    }
+
+    /// 结果页改归属：机主 → 非机主删掉健康样本，非机主 → 机主补写一份。
+    func reassign(_ reading: Reading, to person: Person) async {
+        guard let index = readings.firstIndex(where: { $0.id == reading.id }) else { return }
+        let previous = readings[index]
+        guard previous.personID != person.id else { return }
+
+        var updated = previous
+        updated.personID = person.id
+
+        if previous.healthSaved {
+            try? await HealthKitWriter.delete(reading: previous)
+            updated.healthSaved = false
+        }
+        if person.isOwner, !updated.healthSaved, HealthKitWriter.isAvailable {
+            if (try? await HealthKitWriter.save(updated)) != nil {
+                updated.healthSaved = true
+            }
+        }
+
+        readings[index] = updated
+        persistReadings()
+    }
+
+    func delete(_ reading: Reading) {
+        readings.removeAll { $0.id == reading.id }
+        persistReadings()
+    }
+
+    func clearReadings(for personID: UUID?) {
+        if let personID {
+            readings.removeAll { $0.personID == personID }
+        } else {
+            readings.removeAll()
+        }
+        persistReadings()
+    }
+
+    // MARK: - 导出
+
+    func exportCSV() -> URL? {
+        let formatter = ISO8601DateFormatter()
+        var rows = ["person,measured_at,systolic,diastolic,pulse,flags,health_saved"]
+        let nameByID = Dictionary(uniqueKeysWithValues: people.map { ($0.id, $0.name) })
+        for reading in readings.sorted(by: { $0.measuredAt < $1.measuredAt }) {
+            let name = (nameByID[reading.personID] ?? "?").replacingOccurrences(of: ",", with: " ")
+            rows.append(
+                "\(name),\(formatter.string(from: reading.measuredAt)),\(reading.systolic),\(reading.diastolic),\(reading.pulse),\(reading.flags),\(reading.healthSaved)"
+            )
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bp-readings.csv")
+        do {
+            try rows.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    // MARK: - 工具
+
+    static func externalID(for measurement: BPX1Measurement, mac: String) -> String {
+        let raw = "\(mac)|\(measurement.rawTimestamp)|\(measurement.systolic)|\(measurement.diastolic)|\(measurement.pulse)"
+        let digest = SHA256.hash(data: Data(raw.utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func persistPeople() {
+        JSONFileStore.save(people, to: "people.json")
+    }
+
+    private func persistReadings() {
+        JSONFileStore.save(readings, to: "readings.json")
+    }
+}

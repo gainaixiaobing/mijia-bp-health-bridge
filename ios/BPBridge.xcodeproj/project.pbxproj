@@ -1,0 +1,380 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		BF00000000000000000001 /* BPBridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000001 /* BPBridgeApp.swift */; };
+		BF00000000000000000002 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000002 /* AppState.swift */; };
+		BF00000000000000000003 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000003 /* Models.swift */; };
+		BF00000000000000000004 /* ReferenceRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000004 /* ReferenceRange.swift */; };
+		BF00000000000000000005 /* JSONFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000005 /* JSONFileStore.swift */; };
+		BF00000000000000000006 /* PairingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000006 /* PairingStore.swift */; };
+		BF00000000000000000007 /* BLEScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000007 /* BLEScanner.swift */; };
+		BF00000000000000000008 /* HealthKitWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000008 /* HealthKitWriter.swift */; };
+		BF00000000000000000009 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000000000009 /* HomeView.swift */; };
+		BF0000000000000000000A /* MeasuringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000A /* MeasuringView.swift */; };
+		BF0000000000000000000B /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000B /* ResultView.swift */; };
+		BF0000000000000000000C /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000C /* HistoryView.swift */; };
+		BF0000000000000000000D /* PersonEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000D /* PersonEditorView.swift */; };
+		BF0000000000000000000E /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000E /* PairingView.swift */; };
+		BF0000000000000000000F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000F /* SettingsView.swift */; };
+		BF00000000000000000010 /* BPBridgeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5000000000000000000001 /* BPBridgeCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		2000000000000000000001 /* BPBridgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BPBridgeApp.swift; sourceTree = "<group>"; };
+		2000000000000000000002 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		2000000000000000000003 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		2000000000000000000004 /* ReferenceRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReferenceRange.swift; sourceTree = "<group>"; };
+		2000000000000000000005 /* JSONFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONFileStore.swift; sourceTree = "<group>"; };
+		2000000000000000000006 /* PairingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingStore.swift; sourceTree = "<group>"; };
+		2000000000000000000007 /* BLEScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEScanner.swift; sourceTree = "<group>"; };
+		2000000000000000000008 /* HealthKitWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitWriter.swift; sourceTree = "<group>"; };
+		2000000000000000000009 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		200000000000000000000A /* MeasuringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasuringView.swift; sourceTree = "<group>"; };
+		200000000000000000000B /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		200000000000000000000C /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
+		200000000000000000000D /* PersonEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonEditorView.swift; sourceTree = "<group>"; };
+		200000000000000000000E /* PairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingView.swift; sourceTree = "<group>"; };
+		200000000000000000000F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		2000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2000000000000000000011 /* BPBridge.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BPBridge.entitlements; sourceTree = "<group>"; };
+		2000000000000000000012 /* BPBridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BPBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2000000000000000000013 /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF00000000000000000010 /* BPBridgeCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		6000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				6000000000000000000002 /* BPBridge */,
+				2000000000000000000013 /* project.yml */,
+				6000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		6000000000000000000002 /* BPBridge */ = {
+			isa = PBXGroup;
+			children = (
+				6000000000000000000004 /* App */,
+				6000000000000000000005 /* Model */,
+				6000000000000000000006 /* Storage */,
+				6000000000000000000007 /* BLE */,
+				6000000000000000000008 /* Health */,
+				6000000000000000000009 /* Views */,
+				2000000000000000000010 /* Info.plist */,
+				2000000000000000000011 /* BPBridge.entitlements */,
+			);
+			path = BPBridge;
+			sourceTree = "<group>";
+		};
+		6000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2000000000000000000012 /* BPBridge.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		6000000000000000000004 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				2000000000000000000001 /* BPBridgeApp.swift */,
+				2000000000000000000002 /* AppState.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		6000000000000000000005 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				2000000000000000000003 /* Models.swift */,
+				2000000000000000000004 /* ReferenceRange.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		6000000000000000000006 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				2000000000000000000005 /* JSONFileStore.swift */,
+				2000000000000000000006 /* PairingStore.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		6000000000000000000007 /* BLE */ = {
+			isa = PBXGroup;
+			children = (
+				2000000000000000000007 /* BLEScanner.swift */,
+			);
+			path = BLE;
+			sourceTree = "<group>";
+		};
+		6000000000000000000008 /* Health */ = {
+			isa = PBXGroup;
+			children = (
+				2000000000000000000008 /* HealthKitWriter.swift */,
+			);
+			path = Health;
+			sourceTree = "<group>";
+		};
+		6000000000000000000009 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				2000000000000000000009 /* HomeView.swift */,
+				200000000000000000000A /* MeasuringView.swift */,
+				200000000000000000000B /* ResultView.swift */,
+				200000000000000000000C /* HistoryView.swift */,
+				200000000000000000000D /* PersonEditorView.swift */,
+				200000000000000000000E /* PairingView.swift */,
+				200000000000000000000F /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7000000000000000000001 /* BPBridge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8000000000000000000002 /* Build configuration list for PBXNativeTarget "BPBridge" */;
+			buildPhases = (
+				9000000000000000000001 /* Sources */,
+				4000000000000000000001 /* Frameworks */,
+				A000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BPBridge;
+			packageProductDependencies = (
+				5000000000000000000001 /* BPBridgeCore */,
+			);
+			productName = BPBridge;
+			productReference = 2000000000000000000012 /* BPBridge.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					7000000000000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+				};
+			};
+			buildConfigurationList = 8000000000000000000001 /* Build configuration list for PBXProject "BPBridge" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 6000000000000000000001;
+			packageReferences = (
+				C000000000000000000001 /* XCLocalSwiftPackageReference "BPBridgeCore" */,
+			);
+			productRefGroup = 6000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7000000000000000000001 /* BPBridge */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF00000000000000000001 /* BPBridgeApp.swift in Sources */,
+				BF00000000000000000002 /* AppState.swift in Sources */,
+				BF00000000000000000003 /* Models.swift in Sources */,
+				BF00000000000000000004 /* ReferenceRange.swift in Sources */,
+				BF00000000000000000005 /* JSONFileStore.swift in Sources */,
+				BF00000000000000000006 /* PairingStore.swift in Sources */,
+				BF00000000000000000007 /* BLEScanner.swift in Sources */,
+				BF00000000000000000008 /* HealthKitWriter.swift in Sources */,
+				BF00000000000000000009 /* HomeView.swift in Sources */,
+				BF0000000000000000000A /* MeasuringView.swift in Sources */,
+				BF0000000000000000000B /* ResultView.swift in Sources */,
+				BF0000000000000000000C /* HistoryView.swift in Sources */,
+				BF0000000000000000000D /* PersonEditorView.swift in Sources */,
+				BF0000000000000000000E /* PairingView.swift in Sources */,
+				BF0000000000000000000F /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		D000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BPBridge/BPBridge.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BPBridge/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gainaixiaobing.bpbridge;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		D000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BPBridge/BPBridge.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BPBridge/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gainaixiaobing.bpbridge;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8000000000000000000001 /* Build configuration list for PBXProject "BPBridge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D000000000000000000001 /* Debug */,
+				D000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8000000000000000000002 /* Build configuration list for PBXNativeTarget "BPBridge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D000000000000000000003 /* Debug */,
+				D000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		C000000000000000000001 /* XCLocalSwiftPackageReference "BPBridgeCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = BPBridgeCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5000000000000000000001 /* BPBridgeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BPBridgeCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B000000000000000000001 /* Project object */;
+}

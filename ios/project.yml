@@ -1,0 +1,48 @@
+name: BPBridge
+options:
+  bundleIdPrefix: com.gainaixiaobing
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+packages:
+  BPBridgeCore:
+    path: BPBridgeCore
+
+targets:
+  BPBridge:
+    type: application
+    platform: iOS
+    sources:
+      - path: BPBridge
+    dependencies:
+      - package: BPBridgeCore
+    info:
+      path: BPBridge/Info.plist
+      properties:
+        CFBundleDisplayName: 血压桥
+        CFBundleShortVersionString: "0.1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSBluetoothAlwaysUsageDescription: 用于接收米家血压计的测量广播，不会连接设备。
+        NSHealthUpdateUsageDescription: 用于把血压和心率写入「健康」。
+        NSHealthShareUsageDescription: 仅用于确认血压写入的授权状态，不读取其他健康数据。
+        NSCameraUsageDescription: 用于扫描绑定二维码。
+    entitlements:
+      path: BPBridge/BPBridge.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gainaixiaobing.bpbridge
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
