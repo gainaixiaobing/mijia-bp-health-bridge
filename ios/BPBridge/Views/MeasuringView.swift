@@ -44,11 +44,6 @@ struct MeasuringView: View {
                 Text("剩余 \(remaining) 秒")
                     .font(.title2.monospacedDigit())
 
-                if let person = app.currentPerson {
-                    Text("正在为 \(person.name) 记录")
-                        .font(.headline)
-                }
-
                 Text("保持 App 在前台，血压计只在测完后广播一次")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

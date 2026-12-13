@@ -8,19 +8,16 @@ struct HomeView: View {
     @State private var showingPairing = false
     @State private var measuring = false
     @State private var result: ResultPayload?
-    @State private var showingPersonEditor = false
 
-    private var person: Person? { app.currentPerson }
-    private var last: Reading? { app.lastReading(for: person?.id) }
+    private var last: Reading? { app.latest }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
                 statusRow
-                personBar
                 readingBlock
-                if let last {
-                    Text("参考范围：\(ReferenceRange(systolic: last.systolic, diastolic: last.diastolic).rawValue) · \(ReferenceRange.disclaimer)")
+                if last != nil {
+                    Text("参考范围：\(ReferenceRange(systolic: last!.systolic, diastolic: last!.diastolic).rawValue) · \(ReferenceRange.disclaimer)")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -37,7 +34,7 @@ struct HomeView: View {
                 .foregroundStyle(.teal)
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .padding(.top, 12)
             .padding(.bottom, 32)
         }
         .background(Color(.systemGroupedBackground))
@@ -54,9 +51,6 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showingPairing) {
             PairingView()
-        }
-        .sheet(isPresented: $showingPersonEditor) {
-            PersonEditorView()
         }
         .fullScreenCover(isPresented: $measuring) {
             MeasuringView { measurement in
@@ -109,52 +103,7 @@ struct HomeView: View {
         guard app.isPaired else { return "尚未绑定血压计" }
         guard let end = app.standbyEndsAt else { return "血压计已就绪" }
         let remaining = max(0, Int(end.timeIntervalSince(date).rounded(.up)))
-        let name = app.currentPerson?.name ?? "?"
-        if app.currentPerson?.isOwner == true {
-            return "正在等血压计… 剩 \(remaining) 秒，直接按血压计"
-        }
-        return "正在为「\(name)」记录 · 不写入健康（剩 \(remaining) 秒）"
-    }
-
-    private var personBar: some View {
-        HStack(spacing: 12) {
-            Menu {
-                ForEach(app.people) { item in
-                    Button {
-                        app.select(item)
-                    } label: {
-                        Label(item.name, systemImage: item.id == person?.id ? "checkmark" : "")
-                    }
-                }
-                Divider()
-                Button("管理人员") { showingPersonEditor = true }
-            } label: {
-                HStack(spacing: 10) {
-                    Circle()
-                        .fill(Color(hex: person?.colorHex ?? "#2BB6B0"))
-                        .frame(width: 44, height: 44)
-                        .overlay(
-                            Text(person?.initial ?? "?")
-                                .font(.headline)
-                                .foregroundStyle(.white)
-                        )
-                    Text(person?.name ?? "未选择")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            Button {
-                showingPersonEditor = true
-            } label: {
-                Text("管理")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
+        return "正在等血压计… 剩 \(remaining) 秒，直接按血压计"
     }
 
     private var readingBlock: some View {
@@ -179,7 +128,7 @@ struct HomeView: View {
                 Text("还没有测量记录")
                     .font(.title3)
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 120)
+                    .frame(maxWidth: .infinity, minHeight: 160)
             }
         }
         .padding(.vertical, 8)
@@ -211,7 +160,7 @@ struct HomeView: View {
                 showingPairing = true
             }
         } label: {
-            Text(app.isPaired ? "开始测量" : "绑定血压计")
+            Text(app.isPaired ? "立即测量" : "绑定血压计")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
@@ -222,10 +171,9 @@ struct HomeView: View {
 
     @MainActor
     private func handle(_ measurement: BPX1Measurement) {
-        guard let person else { return }
         measuring = false
         Task { @MainActor in
-            let (reading, outcome) = await app.record(measurement, for: person)
+            let (reading, outcome) = await app.record(measurement)
             result = ResultPayload(measurement: measurement, reading: reading, outcome: outcome)
         }
     }

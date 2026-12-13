@@ -19,7 +19,6 @@
 		BF0000000000000000000A /* MeasuringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000A /* MeasuringView.swift */; };
 		BF0000000000000000000B /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000B /* ResultView.swift */; };
 		BF0000000000000000000C /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000C /* HistoryView.swift */; };
-		BF0000000000000000000D /* PersonEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000D /* PersonEditorView.swift */; };
 		BF0000000000000000000E /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000E /* PairingView.swift */; };
 		BF0000000000000000000F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000F /* SettingsView.swift */; };
 		BF00000000000000000010 /* BPBridgeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5000000000000000000001 /* BPBridgeCore */; };
@@ -38,7 +37,6 @@
 		200000000000000000000A /* MeasuringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasuringView.swift; sourceTree = "<group>"; };
 		200000000000000000000B /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
 		200000000000000000000C /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
-		200000000000000000000D /* PersonEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonEditorView.swift; sourceTree = "<group>"; };
 		200000000000000000000E /* PairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingView.swift; sourceTree = "<group>"; };
 		200000000000000000000F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		2000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -141,7 +139,6 @@
 				200000000000000000000A /* MeasuringView.swift */,
 				200000000000000000000B /* ResultView.swift */,
 				200000000000000000000C /* HistoryView.swift */,
-				200000000000000000000D /* PersonEditorView.swift */,
 				200000000000000000000E /* PairingView.swift */,
 				200000000000000000000F /* SettingsView.swift */,
 			);
@@ -234,7 +231,6 @@
 				BF0000000000000000000A /* MeasuringView.swift in Sources */,
 				BF0000000000000000000B /* ResultView.swift in Sources */,
 				BF0000000000000000000C /* HistoryView.swift in Sources */,
-				BF0000000000000000000D /* PersonEditorView.swift in Sources */,
 				BF0000000000000000000E /* PairingView.swift in Sources */,
 				BF0000000000000000000F /* SettingsView.swift in Sources */,
 			);

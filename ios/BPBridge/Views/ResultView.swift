@@ -6,7 +6,6 @@ struct ResultView: View {
     @Environment(\.dismiss) private var dismiss
     let payload: ResultPayload
 
-    @State private var person: Person?
     @State private var healthSaved: Bool
     @State private var healthMessage: String
 
@@ -16,12 +15,10 @@ struct ResultView: View {
         switch payload.outcome {
         case .saved:
             _healthMessage = State(initialValue: "已写入 Apple 健康")
-        case .localOnly:
-            _healthMessage = State(initialValue: "已保存到本机（家人记录不写入健康）")
         case .duplicate:
             _healthMessage = State(initialValue: "这条记录之前已经保存过")
         case .failed(let reason):
-            _healthMessage = State(initialValue: "写入失败：\(reason)")
+            _healthMessage = State(initialValue: "未写入健康：\(reason)")
         }
     }
 
@@ -33,20 +30,10 @@ struct ResultView: View {
         NavigationStack {
             VStack(spacing: 24) {
                 HStack(spacing: 10) {
-                    Circle()
-                        .fill(Color(hex: person?.colorHex ?? "#2BB6B0"))
-                        .frame(width: 32, height: 32)
-                        .overlay(Text(person?.initial ?? "?").font(.subheadline).foregroundStyle(.white))
-                    Text("\(person?.name ?? "某人") 的测量")
+                    Image(systemName: "waveform.path.ecg")
+                        .foregroundStyle(.teal)
+                    Text("本次测量")
                         .font(.headline)
-                    Menu {
-                        ForEach(app.people) { item in
-                            Button(item.name) { reassign(to: item) }
-                        }
-                    } label: {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.footnote.weight(.semibold))
-                    }
                 }
 
                 HStack(alignment: .firstTextBaseline) {
@@ -89,20 +76,6 @@ struct ResultView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
 
-                if !healthSaved, person?.isOwner == false,
-                   let owner = app.people.first(where: \.isOwner) {
-                    Button {
-                        reassign(to: owner)
-                    } label: {
-                        Label("这是我在测 · 改到「\(owner.name)」并写入健康", systemImage: "heart.text.square")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(Color.teal.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    .foregroundStyle(.teal)
-                }
-
                 Spacer()
 
                 Button {
@@ -119,21 +92,6 @@ struct ResultView: View {
             .padding(24)
             .navigationTitle("测量结果")
             .navigationBarTitleDisplayMode(.inline)
-        }
-        .onAppear { person = app.people.first { $0.id == payload.reading.personID } }
-    }
-
-    private func reassign(to target: Person) {
-        Task {
-            await app.reassign(payload.reading, to: target)
-            person = target
-            let updated = app.readings.first { $0.id == payload.reading.id }
-            healthSaved = updated?.healthSaved ?? false
-            if target.isOwner {
-                healthMessage = healthSaved ? "已写入 Apple 健康" : "已改为机主，写入健康失败"
-            } else {
-                healthMessage = "已保存到本机（家人记录不写入健康）"
-            }
         }
     }
 }

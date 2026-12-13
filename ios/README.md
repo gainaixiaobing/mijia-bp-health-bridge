@@ -1,9 +1,11 @@
-# iOS 侧说明（M0 → M1 骨架）
+# iOS 侧说明（单人版）
+
+> 2026-12-13 起改为**单人版**：删除人员体系，所有记录都属于这台手机的主人，测量完直接写 Apple 健康。家人相关代码（Person、PersonEditorView、改归属）已移除。
 
 目标形态见 [`docs/ios-app-plan.md`](../docs/ios-app-plan.md)。这里有两部分：
 
 - `BPBridgeCore/`：不依赖 UI 的协议层（解析、解密、配对校验），可以在 Mac 上 `swift test` 直接验证；
-- `BPBridge.xcodeproj` + `BPBridge/`：SwiftUI 三屏 App（首页 / 测量中 / 结果）+ 历史 + 人员管理 + 设置。
+- `BPBridge.xcodeproj` + `BPBridge/`：SwiftUI 三屏 App（首页 / 测量中 / 结果）+ 历史 + 设置。
 
 ## 结构
 
@@ -12,14 +14,14 @@ BPBridge.xcodeproj          # 已提交，可直接用 Xcode 打开（没有用 
 project.yml                 # 同一份工程设置的可读版本，便于以后用 XcodeGen 重新生成
 BPBridge/
   App/BPBridgeApp.swift     # 入口 + NavigationStack
-  App/AppState.swift        # 人员/记录/绑定/健康写入的唯一状态源
+  App/AppState.swift        # 记录/绑定/健康写入的唯一状态源
   Model/Models.swift        # Person、Reading
   Model/ReferenceRange.swift# 参考范围（只提示，不诊断）
   Storage/JSONFileStore.swift
   Storage/PairingStore.swift# Keychain：只存二维码里的 MAC + bindkey
   BLE/BLEScanner.swift      # 只监听 FE95，从不 connect
   Health/HealthKitWriter.swift
-  Views/HomeView.swift      # 人员栏 + 三列大数字 + 开始测量
+  Views/HomeView.swift      # 三列大数字 + 待命倒计时 + 立即测量
   Views/MeasuringView.swift # 90 秒倒计时、脉冲动画、屏幕常亮
   Views/ResultView.swift    # 读数、改归属、健康写入状态
   Views/HistoryView.swift   # 按人筛选 + CSV 导出
@@ -46,10 +48,8 @@ cd ios && xcodebuild -scheme BPBridge -destination 'generic/platform=iOS' \
 
 ## 已有行为
 
-- 首页人员栏默认停在「上次使用的人」，可切换、可增删；人数不设上限。
-- 测量前必须选人：广播里没有身份信息，归属只来自这次选择。
-- 只有「机主」的记录写 Apple 健康；家人只存本机，结果页会明说。
-- 结果页可以把这条记录改到别人名下：机主 → 家人会删掉刚写的健康样本，家人 → 机主会补写。
+- 打开 App 自动进入 180 秒待命扫描，屏幕常亮，直接按血压计即可。
+- 每条记录都会写 Apple 健康（血压 correlation + 心率）；失败时结果页会明说原因。
 - 历史按人筛选，导出 CSV 带 `person` 列；删除人时可选择是否连带删除记录。
 - 未绑定时主按钮是「绑定血压计」，绑定后变成「开始测量」。
 

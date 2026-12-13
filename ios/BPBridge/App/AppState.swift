@@ -3,47 +3,37 @@ import CryptoKit
 import Foundation
 import BPBridgeCore
 
+/// 单人版：没有人员体系，所有测量都属于这台手机的主人。
 @MainActor
 final class AppState: ObservableObject {
-    @Published private(set) var people: [Person] = []
     @Published private(set) var readings: [Reading] = []
     @Published private(set) var pairing: PairingPayload?
     @Published private(set) var healthStatus = "未授权"
-    @Published var selectedPersonID: UUID?
 
     /// 打开 App 后的「待命监听」：不点按钮也能接住测量广播。
     @Published private(set) var standbyEndsAt: Date?
     @Published private(set) var standbyFrames = 0
     @Published var pendingMeasurement: BPX1Measurement?
-    private var standbyTimer: Task<Void, Never>?
 
     let scanner = BLEScanner()
     private var decoder: MiBeaconDecoder?
-
-    var currentPerson: Person? {
-        people.first { $0.id == selectedPersonID }
-    }
+    private var standbyTimer: Task<Void, Never>?
 
     var isPaired: Bool { pairing != nil }
+    var isStandby: Bool { standbyEndsAt != nil }
 
     var deviceLabel: String {
         guard let pairing else { return "未绑定" }
         return "已绑定 …" + pairing.mac.suffix(5)
     }
 
-    func readings(for personID: UUID?) -> [Reading] {
-        let list = readings.sorted { $0.measuredAt > $1.measuredAt }
-        guard let personID else { return list }
-        return list.filter { $0.personID == personID }
-    }
-
-    func lastReading(for personID: UUID?) -> Reading? {
-        readings(for: personID).first
+    var latest: Reading? {
+        readings.max { $0.measuredAt < $1.measuredAt }
     }
 
     // MARK: - 启动
 
-    /// 只在 Debug 下用的启动痕迹，真机排查“黑屏/闪退”时不必连 Mac 看日志。
+    /// 只在 Debug 下用的启动痕迹，真机排查「黑屏/闪退」时不必连 Mac 看日志。
     private static func trace(_ step: String) {
         #if DEBUG
         let dir = JSONFileStore.directory
@@ -63,13 +53,6 @@ final class AppState: ObservableObject {
     func bootstrap() async {
         Self.trace("bootstrap.start")
 
-        if let stored = JSONFileStore.load([Person].self, from: "people.json"), !stored.isEmpty {
-            people = stored
-        } else {
-            people = [Person(name: "我", isOwner: true)]
-            persistPeople()
-        }
-
         if let stored = JSONFileStore.load([Reading].self, from: "readings.json") {
             readings = stored
         }
@@ -77,11 +60,7 @@ final class AppState: ObservableObject {
         pairing = PairingStore.load()
         rebuildDecoder()
 
-        // 打开 App 默认就是「机主」：这样「打开 → 按血压计」一定写进健康。
-        // 要给家人测，先在首页手动切人；家人记录只存本机。
-        selectedPersonID = people.first(where: \.isOwner)?.id ?? people.first?.id
-
-        Self.trace("state.ready people=\(people.count) paired=\(isPaired)")
+        Self.trace("state.ready readings=\(readings.count) paired=\(isPaired)")
 
         await requestHealth()
     }
@@ -104,13 +83,10 @@ final class AppState: ObservableObject {
 
     // MARK: - 待命监听
 
-    var isStandby: Bool { standbyEndsAt != nil }
-
     /// 打开 App 就自动扫一段时间：用户只要按一下血压计，不用先点按钮。
     func startStandby(seconds: Int = 180) {
         guard isPaired else { return }
         stopStandby()
-        standbyFrames = scanner.framesSeen
         standbyEndsAt = Date().addingTimeInterval(Double(seconds))
         scanner.start { [weak self] measurement in
             guard let self else { return }
@@ -132,54 +108,6 @@ final class AppState: ObservableObject {
         standbyTimer = nil
         standbyEndsAt = nil
         scanner.stop()
-    }
-
-    // MARK: - 人员
-
-    func addPerson(name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let person = Person(name: String(trimmed.prefix(4)))
-        people.append(person)
-        persistPeople()
-        if selectedPersonID == nil { selectedPersonID = person.id }
-    }
-
-    func rename(_ person: Person, to name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let index = people.firstIndex(of: person) else { return }
-        people[index].name = String(trimmed.prefix(4))
-        persistPeople()
-    }
-
-    func delete(_ person: Person, removeReadings: Bool) {
-        people.removeAll { $0.id == person.id }
-        if people.isEmpty {
-            people = [Person(name: "我", isOwner: true)]
-        }
-        if removeReadings {
-            readings.removeAll { $0.personID == person.id }
-            persistReadings()
-        }
-        if person.isOwner, !people.contains(where: \.isOwner), !people.isEmpty {
-            people[0].isOwner = true
-        }
-        if selectedPersonID == person.id {
-            selectedPersonID = people.first?.id
-        }
-        persistPeople()
-    }
-
-    func makeOwner(_ person: Person) {
-        for index in people.indices {
-            people[index].isOwner = (people[index].id == person.id)
-        }
-        persistPeople()
-    }
-
-    func select(_ person: Person) {
-        selectedPersonID = person.id
-        UserDefaults.standard.set(person.id.uuidString, forKey: "selectedPersonID")
     }
 
     // MARK: - 绑定
@@ -213,19 +141,17 @@ final class AppState: ObservableObject {
 
     enum HealthOutcome {
         case saved
-        case localOnly
         case duplicate
         case failed(String)
     }
 
-    func record(_ measurement: BPX1Measurement, for person: Person) async -> (Reading, HealthOutcome) {
+    func record(_ measurement: BPX1Measurement) async -> (Reading, HealthOutcome) {
         let externalID = Self.externalID(for: measurement, mac: pairing?.mac ?? "")
         if let existing = readings.first(where: { $0.externalID == externalID }) {
             return (existing, .duplicate)
         }
 
         var reading = Reading(
-            personID: person.id,
             measuredAt: measurement.measuredAt,
             systolic: measurement.systolic,
             diastolic: measurement.diastolic,
@@ -234,15 +160,16 @@ final class AppState: ObservableObject {
             externalID: externalID
         )
 
-        var outcome: HealthOutcome = .localOnly
-        if person.isOwner, HealthKitWriter.isAvailable {
+        var outcome: HealthOutcome = .saved
+        if HealthKitWriter.isAvailable {
             do {
                 try await HealthKitWriter.save(reading)
                 reading.healthSaved = true
-                outcome = .saved
             } catch {
                 outcome = .failed(error.localizedDescription)
             }
+        } else {
+            outcome = .failed("这台设备不支持 Apple 健康")
         }
 
         readings.append(reading)
@@ -250,40 +177,13 @@ final class AppState: ObservableObject {
         return (reading, outcome)
     }
 
-    /// 结果页改归属：机主 → 非机主删掉健康样本，非机主 → 机主补写一份。
-    func reassign(_ reading: Reading, to person: Person) async {
-        guard let index = readings.firstIndex(where: { $0.id == reading.id }) else { return }
-        let previous = readings[index]
-        guard previous.personID != person.id else { return }
-
-        var updated = previous
-        updated.personID = person.id
-
-        if previous.healthSaved {
-            try? await HealthKitWriter.delete(reading: previous)
-            updated.healthSaved = false
-        }
-        if person.isOwner, !updated.healthSaved, HealthKitWriter.isAvailable {
-            if (try? await HealthKitWriter.save(updated)) != nil {
-                updated.healthSaved = true
-            }
-        }
-
-        readings[index] = updated
-        persistReadings()
-    }
-
     func delete(_ reading: Reading) {
         readings.removeAll { $0.id == reading.id }
         persistReadings()
     }
 
-    func clearReadings(for personID: UUID?) {
-        if let personID {
-            readings.removeAll { $0.personID == personID }
-        } else {
-            readings.removeAll()
-        }
+    func clearReadings() {
+        readings.removeAll()
         persistReadings()
     }
 
@@ -292,9 +192,7 @@ final class AppState: ObservableObject {
     #if DEBUG
     /// M0 验证用：不接血压计也能验证「结果 → Apple 健康」这条链路。
     func injectSample() async -> String {
-        guard let person = currentPerson else { return "先选一个人" }
         var reading = Reading(
-            personID: person.id,
             measuredAt: Date(),
             systolic: 122,
             diastolic: 78,
@@ -302,8 +200,8 @@ final class AppState: ObservableObject {
             flags: 0,
             externalID: "sample-\(Int(Date().timeIntervalSince1970))"
         )
-        var outcome = "仅存本机（非机主）"
-        if person.isOwner, HealthKitWriter.isAvailable {
+        var outcome = "仅存本机"
+        if HealthKitWriter.isAvailable {
             do {
                 try await HealthKitWriter.save(reading)
                 reading.healthSaved = true
@@ -321,14 +219,13 @@ final class AppState: ObservableObject {
     #endif
 
     // MARK: - 导出
+
     func exportCSV() -> URL? {
         let formatter = ISO8601DateFormatter()
-        var rows = ["person,measured_at,systolic,diastolic,pulse,flags,health_saved"]
-        let nameByID = Dictionary(uniqueKeysWithValues: people.map { ($0.id, $0.name) })
+        var rows = ["measured_at,systolic,diastolic,pulse,flags,health_saved"]
         for reading in readings.sorted(by: { $0.measuredAt < $1.measuredAt }) {
-            let name = (nameByID[reading.personID] ?? "?").replacingOccurrences(of: ",", with: " ")
             rows.append(
-                "\(name),\(formatter.string(from: reading.measuredAt)),\(reading.systolic),\(reading.diastolic),\(reading.pulse),\(reading.flags),\(reading.healthSaved)"
+                "\(formatter.string(from: reading.measuredAt)),\(reading.systolic),\(reading.diastolic),\(reading.pulse),\(reading.flags),\(reading.healthSaved)"
             )
         }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("bp-readings.csv")
@@ -346,10 +243,6 @@ final class AppState: ObservableObject {
         let raw = "\(mac)|\(measurement.rawTimestamp)|\(measurement.systolic)|\(measurement.diastolic)|\(measurement.pulse)"
         let digest = SHA256.hash(data: Data(raw.utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
-    }
-
-    private func persistPeople() {
-        JSONFileStore.save(people, to: "people.json")
     }
 
     private func persistReadings() {

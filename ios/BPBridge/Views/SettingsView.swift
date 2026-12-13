@@ -71,7 +71,7 @@ struct SettingsView: View {
         }
         .confirmationDialog("清除全部记录？Apple 健康里已写入的数据需要去健康 App 单独删除。", isPresented: $confirmingClear, titleVisibility: .visible) {
             Button("全部清除", role: .destructive) {
-                app.clearReadings(for: nil)
+                app.clearReadings()
                 shareURL = app.exportCSV()
             }
             Button("取消", role: .cancel) {}
